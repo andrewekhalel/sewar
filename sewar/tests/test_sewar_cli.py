@@ -1,3 +1,6 @@
+import sys
+
+import pytest
 from .tester import Tester
 import sewar
 
@@ -95,3 +98,18 @@ class TestPSNRBCli(Tester):
 					)
 		psnrb = sewar.cli(args)
 		self.assertTrue(abs(psnrb - 15.0646) < self.eps)
+
+
+@pytest.mark.parametrize("metric, flag, values, keyword", [
+    ("msssim", "-weights", [0.25, 0.75], "weights"),
+    ("scc", "-fltr", [[0, -1, 0], [-1, 4, -1], [0, -1, 0]], "win"),
+])
+def test_cli_array_arguments(metric, flag, values, keyword, monkeypatch, capsys):
+    images = Tester()
+    argv = ["sewar", metric, images.path("gry"), images.path("gry_noise"), flag, str(values)]
+    monkeypatch.setattr(sys, "argv", argv)
+
+    sewar.cli()
+
+    expected = getattr(sewar, metric)(images.read("gry"), images.read("gry_noise"), **{keyword: values})
+    assert float(capsys.readouterr().out.split()[-1]) == pytest.approx(expected)

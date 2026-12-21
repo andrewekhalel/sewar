@@ -1,6 +1,5 @@
 import argparse
 import re
-import ast
 import sewar
 from PIL import Image
 import numpy as np
@@ -55,7 +54,8 @@ def parse_args():
             raise Exception('wrong supplied argument "%s". all arguments should start with "-"'%(unknown[i]))
         key =unknown[i][1:]
         val =unknown[i+1]
-        kwargs[key] = extra_args[key](val)
+        param = "win" if args.metric == "scc" and key == "fltr" else key
+        kwargs[param] = extra_args[key](val)
     return args, kwargs
 
 
