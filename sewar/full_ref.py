@@ -329,7 +329,7 @@ def msssim (GT,P,weights = [0.0448, 0.2856, 0.3001, 0.2363, 0.1333],ws=11,K1=0.0
 		mssim.append(_ssim)
 		mcs.append(_cs)
 
-		filtered = [uniform_filter(im, 2) for im in [GT, P]]
+		filtered = [uniform_filter(im, size=(2, 2, 1)) for im in [GT, P]]
 		GT, P = [x[::2, ::2, :] for x in filtered]
 
 	mssim = np.array(mssim,dtype=np.float64)

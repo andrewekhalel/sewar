@@ -214,6 +214,42 @@ class TestSam(Tester):
 		self.assertTrue(np.isnan(sewar.sam(gt, p)))
 
 class TestMsssim(Tester):
+	def test_constant_bands_are_downsampled_independently(self):
+		for channels in (2, 3, 4):
+			gt = np.zeros((8, 10, channels), dtype=np.float64)
+			expected_ssim = (channels - 1 + 0.01**2 / (1 + 0.01**2)) / channels
+			for band in (0, channels - 1):
+				with self.subTest(channels=channels, band=band):
+					p = gt.copy()
+					p[:, :, band] = 1
+					self.assertAlmostEqual(
+						sewar.msssim(gt, p, weights=[0.5, 0.5], ws=1, MAX=1),
+						expected_ssim**0.5, places=12)
+
+	def test_channel_permutation_does_not_change_score(self):
+		rng = np.random.default_rng(0)
+		gt = rng.uniform(0.05, 0.95, (24, 32, 3))
+		p = np.clip(gt + rng.uniform(-0.05, 0.05, gt.shape), 0, 1)
+		kwargs = dict(weights=[0.4, 0.6], ws=3, MAX=1)
+		expected = sewar.msssim(gt, p, **kwargs)
+		for order in ([2, 0, 1], [1, 2, 0]):
+			with self.subTest(order=order):
+				self.assertAlmostEqual(
+					sewar.msssim(gt[:, :, order], p[:, :, order], **kwargs),
+					expected, places=12)
+
+	def test_repeated_grayscale_channels_preserve_score(self):
+		gt = np.linspace(0, 1, 25 * 33).reshape(25, 33)
+		p = np.clip(gt + 0.05 * np.sin(np.indices(gt.shape).sum(axis=0)), 0, 1)
+		kwargs = dict(weights=[0.2, 0.3, 0.5], ws=5, MAX=1)
+		expected = sewar.msssim(gt, p, **kwargs)
+		for channels in (1, 3, 4):
+			with self.subTest(channels=channels):
+				self.assertAlmostEqual(sewar.msssim(
+					np.repeat(gt[:, :, None], channels, axis=2),
+					np.repeat(p[:, :, None], channels, axis=2), **kwargs),
+					expected, places=12)
+
 	def test_color(self):
 		msssim = sewar.msssim(self.read('clr'),self.read('clr'))
 		self.assertTrue(msssim == 1)
